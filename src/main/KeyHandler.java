@@ -48,6 +48,8 @@ public class KeyHandler implements KeyListener {
             if (code == KeyEvent.VK_A) leftPressed   = true;
             if (code == KeyEvent.VK_D) rightPressed  = true;
             if (code == KeyEvent.VK_P) gp.gameState = gp.pauseState;
+            if (code == KeyEvent.VK_K) gp.player.selectNextPart();
+            if (code == KeyEvent.VK_L) gp.player.cycleSelectedPart();
             if (code == KeyEvent.VK_ENTER) enterPressed = true;
             if (code == KeyEvent.VK_SPACE) spacePressed = true; // salto (collinetta) / aggancio (rampino) — vedi Player.tryJump()/tryHook()
             if (code == KeyEvent.VK_ESCAPE) {

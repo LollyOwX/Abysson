@@ -6,8 +6,10 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import javax.imageio.ImageIO;
 import main.GamePanel;
@@ -112,32 +114,55 @@ public class TileManager {
     // ── Caricamento mappa ─────────────────────────────────────
 
     public void loadMap(String filePath) {
-        for (int[] column : mapTileNum) Arrays.fill(column, 0);
-        long h = SeedCreator.START;
-        int cellsRead = 0;
-        int row = 0, col = 0;
+        // ── Lettura righe ──
+        List<String[]> lines = new ArrayList<>();
         try (InputStream is = getClass().getResourceAsStream(filePath)) {
             if (is == null) throw new IOException("map not found");
             BufferedReader br = new BufferedReader(new InputStreamReader(is));
-            for (row = 0; row < gp.maxWorldRow; row++) {
-                String line = br.readLine();
-                if (line == null) break;
-                String[] numbers = line.trim().split("\\s+");
-                for (col = 0; col < gp.maxWorldCol && col < numbers.length; col++) {
-                    int id = Integer.parseInt(numbers[col]);
-                    mapTileNum[col][row] = id;
-                    h = SeedCreator.mix(h, id);
-                    cellsRead++;
-                }
-            }
-        } catch (IOException | NumberFormatException e) {
-            System.err.println("ERROR: " + filePath + " (line " + (row + 1) + ", column " + (col + 1) + "): " + e.getMessage());
+            String line;
+            while ((line = br.readLine()) != null) lines.add(line.isBlank() ? new String[0] : line.trim().split("\\s+"));
+        } catch (IOException e) {
+            System.err.println("ERROR: " + filePath + ": " + e.getMessage());
+            return;
         }
-        int cells = gp.maxWorldCol * gp.maxWorldRow;
-        if (cellsRead < cells) System.err.println("WARNING: " + filePath + " has " + cellsRead + " cells out of " + cells + ", the rest stay id 0");
+        while (!lines.isEmpty() && lines.get(lines.size() - 1).length == 0) lines.remove(lines.size() - 1);
 
-        NoiseField field = new NoiseField(SeedCreator.finish(h, cellsRead), 12.0, 4, 0.5, 2.0, -0.30, 0.30);
-        for (int c = 0; c < gp.maxWorldCol; c++) for (int r = 0; r < gp.maxWorldRow; r++) mapHeight[c][r] = field.height(c, r);
+        // ── Dimensioni dal file ──
+        int rows = lines.size();
+        int cols = 0;
+        for (String[] numbers : lines) cols = Math.max(cols, numbers.length);
+        if (cols == 0) {
+            System.err.println("ERROR: " + filePath + " is empty");
+            return;
+        }
+
+        // ── Riempimento matrice ──
+        int[][] map = new int[cols][rows];
+        long h = SeedCreator.START;
+        for (int row = 0; row < rows; row++) {
+            String[] numbers = lines.get(row);
+            if (numbers.length < cols) System.err.println("[WARNING] map modified: " + filePath + " row " + (row + 1)
+                    + " has " + numbers.length + " tiles instead of " + cols + ", " + (cols - numbers.length) + " filled with 0");
+            for (int col = 0; col < cols; col++) {
+                if (col < numbers.length) {
+                    try {
+                        map[col][row] = Integer.parseInt(numbers[col]);
+                    } catch (NumberFormatException e) {
+                        System.err.println("ERROR: " + filePath + " (line " + (row + 1) + ", column " + (col + 1) + "): " + e.getMessage());
+                        return;
+                    }
+                }
+                h = SeedCreator.mix(h, map[col][row]);
+            }
+        }
+
+        mapTileNum = map;
+        gp.maxWorldCol = cols;
+        gp.maxWorldRow = rows;
+        mapHeight = new NoiseField.Height[cols][rows];
+
+        NoiseField field = new NoiseField(SeedCreator.finish(h, cols * rows), 12.0, 4, 0.5, 2.0, -0.30, 0.30);
+        for (int c = 0; c < cols; c++) for (int r = 0; r < rows; r++) mapHeight[c][r] = field.height(c, r);
         loadSpecialTilesUsedInMap();
     }
 

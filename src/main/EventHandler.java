@@ -66,6 +66,7 @@ public class EventHandler {
 
     public boolean hit(int col, int row, String reqDirection) {
         boolean hit = false;
+        if (col >= eventRect.length || row >= eventRect[0].length) return false;
         gp.player.solidArea.x = (int)gp.player.worldX + gp.player.solidArea.x;
         gp.player.solidArea.y = (int)gp.player.worldY + gp.player.solidArea.y;
         Rectangle event = new Rectangle(col * gp.tileSize + scaled(eventRect[col][row].x), row * gp.tileSize + scaled(eventRect[col][row].y),

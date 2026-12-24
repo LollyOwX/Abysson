@@ -1,9 +1,11 @@
 package entity;
 
+import java.awt.AlphaComposite;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import main.GamePanel;
 import main.KeyHandler;
+import main.UtilityTool;
 import combat.ElementSystem;
 import java.awt.image.BufferedImage;
 import java.util.EnumMap;
@@ -79,9 +81,9 @@ public class Player extends Entity {
      *  debba iterarli tutti, invece di ripetere l'elenco a mano ogni volta. */
     private EquipSlot[] allSlots() {
         return new EquipSlot[]{
-            mainHandSlot, offHandSlot, headSlot, neckSlot, ring1Slot, ring2Slot, bracelet1Slot, bracelet2Slot,
-            helmetSlot, gorgetSlot, pauldronSlot, rerebraceSlot, couterSlot, vanbraceSlot, gauntletSlot,
-            cuirasseSlot, cuisseSlot, poleynSlot, greaveSlot, sabatonSlot
+                mainHandSlot, offHandSlot, headSlot, neckSlot, ring1Slot, ring2Slot, bracelet1Slot, bracelet2Slot,
+                helmetSlot, gorgetSlot, pauldronSlot, rerebraceSlot, couterSlot, vanbraceSlot, gauntletSlot,
+                cuirasseSlot, cuisseSlot, poleynSlot, greaveSlot, sabatonSlot
         };
     }
 
@@ -96,8 +98,8 @@ public class Player extends Entity {
     /** Tutti e 12 gli slot armatura, in ordine fisso — usato da activeArmorMatchGroup(). */
     private EquipSlot[] allArmorSlots() {
         return new EquipSlot[]{
-            helmetSlot, gorgetSlot, pauldronSlot, rerebraceSlot, couterSlot, vanbraceSlot,
-            gauntletSlot, cuirasseSlot, cuisseSlot, poleynSlot, greaveSlot, sabatonSlot
+                helmetSlot, gorgetSlot, pauldronSlot, rerebraceSlot, couterSlot, vanbraceSlot,
+                gauntletSlot, cuirasseSlot, cuisseSlot, poleynSlot, greaveSlot, sabatonSlot
         };
     }
 
@@ -202,31 +204,69 @@ public class Player extends Entity {
     public void getPlayerImage() {
         int spriteSize = 57 * gp.tileSize / GamePanel.DESIGN_TILE_SIZE;
         if(playerClass != null) {
-            up1 = setup("/player/" + playerClass + "_up_1", spriteSize, spriteSize);
-            up2 = setup("/player/" + playerClass + "_up_2", spriteSize, spriteSize);
-            down1 = setup("/player/" + playerClass + "_down_1", spriteSize, spriteSize);
-            down2 = setup("/player/" + playerClass + "_down_2", spriteSize, spriteSize);
-            left1 = setup("/player/" + playerClass + "_left_1", spriteSize, spriteSize);
-            left2 = setup("/player/" + playerClass + "_left_2", spriteSize, spriteSize);
-            right1 = setup("/player/" + playerClass + "_right_1", spriteSize, spriteSize);
-            right2 = setup("/player/" + playerClass + "_right_2", spriteSize, spriteSize);
-            downIdle1 = setup("/player/" + playerClass + "_downidle_1", spriteSize, spriteSize);
-            downIdle2 = setup("/player/" + playerClass + "_downidle_2", spriteSize, spriteSize);
-            upIdle1 = setup("/player/" + playerClass + "_upidle_1", spriteSize, spriteSize);
-            upIdle2 = setup("/player/" + playerClass + "_upidle_2", spriteSize, spriteSize);
-            leftIdle1 = setup("/player/" + playerClass + "_leftidle_1", spriteSize, spriteSize);
-            leftIdle2 = setup("/player/" + playerClass + "_leftidle_2", spriteSize, spriteSize);
-            rightIdle1 = setup("/player/" + playerClass + "_rightidle_1", spriteSize, spriteSize);
-            rightIdle2 = setup("/player/" + playerClass + "_rightidle_2", spriteSize, spriteSize);
-            rightUp1 = setup("/player/" + playerClass + "_rightup_1", spriteSize, spriteSize);
-            rightUp2 = setup("/player/" + playerClass + "_rightup_2", spriteSize, spriteSize);
-            rightDown1 = setup("/player/" + playerClass + "_rightdown_1", spriteSize, spriteSize);
-            rightDown2 = setup("/player/" + playerClass + "_rightdown_2", spriteSize, spriteSize);
-            leftUp1 = setup("/player/" + playerClass + "_leftup_1", spriteSize, spriteSize);
-            leftUp2 = setup("/player/" + playerClass + "_leftup_2", spriteSize, spriteSize);
-            leftDown1 = setup("/player/" + playerClass + "_leftdown_1", spriteSize, spriteSize);
-            leftDown2 = setup("/player/" + playerClass + "_leftdown_2", spriteSize, spriteSize);
+            up1 = frame("up_1", spriteSize);
+            up2 = frame("up_2", spriteSize);
+            down1 = frame("down_1", spriteSize);
+            down2 = frame("down_2", spriteSize);
+            left1 = frame("left_1", spriteSize);
+            left2 = frame("left_2", spriteSize);
+            right1 = frame("right_1", spriteSize);
+            right2 = frame("right_2", spriteSize);
+            downIdle1 = frame("downidle_1", spriteSize);
+            downIdle2 = frame("downidle_2", spriteSize);
+            upIdle1 = frame("upidle_1", spriteSize);
+            upIdle2 = frame("upidle_2", spriteSize);
+            leftIdle1 = frame("leftidle_1", spriteSize);
+            leftIdle2 = frame("leftidle_2", spriteSize);
+            rightIdle1 = frame("rightidle_1", spriteSize);
+            rightIdle2 = frame("rightidle_2", spriteSize);
+            rightUp1 = frame("rightup_1", spriteSize);
+            rightUp2 = frame("rightup_2", spriteSize);
+            rightDown1 = frame("rightdown_1", spriteSize);
+            rightDown2 = frame("rightdown_2", spriteSize);
+            leftUp1 = frame("leftup_1", spriteSize);
+            leftUp2 = frame("leftup_2", spriteSize);
+            leftDown1 = frame("leftdown_1", spriteSize);
+            leftDown2 = frame("leftdown_2", spriteSize);
         }
+    }
+
+    // ── Aspetto a pezzi ─────────────────────────────────────────
+    // Classe da cui ogni pezzo prende la grafica; se il pezzo manca vale playerClass.
+    public final Map<PlayerPart, String> look = new EnumMap<>(PlayerPart.class);
+    private static final String[] CLASSES = {"Warrior", "Mage", "Archer"};
+    private int selectedPart = 0;
+
+    private BufferedImage frame(String name, int size) {
+        int s = PlayerPart.SPRITE;
+        BufferedImage canvas = setup("/player/" + playerClass + "_" + name, s, s);
+        if (canvas == null) return null;
+
+        Graphics2D g = canvas.createGraphics();
+        g.setComposite(AlphaComposite.Src);
+        for (Map.Entry<PlayerPart, String> e : look.entrySet()) {
+            if (e.getValue().equals(playerClass)) continue;
+            BufferedImage source = setup("/player/" + e.getValue() + "_" + name, s, s);
+            if (source != null) e.getKey().paste(g, source, PlayerPart.view(name));
+        }
+        g.dispose();
+        return new UtilityTool().scaleImage(canvas, size, size);
+    }
+
+    // ── Prova in gioco: K sceglie il pezzo, L ne cambia la classe ──
+    public void selectNextPart() {
+        selectedPart = (selectedPart + 1) % PlayerPart.values().length;
+        gp.ui.showMessage("Part: " + PlayerPart.values()[selectedPart]);
+    }
+
+    public void cycleSelectedPart() {
+        if (playerClass == null) return;
+        PlayerPart part = PlayerPart.values()[selectedPart];
+        int current = java.util.Arrays.asList(CLASSES).indexOf(look.getOrDefault(part, playerClass));
+        String next = CLASSES[(current + 1) % CLASSES.length];
+        look.put(part, next);
+        getPlayerImage();
+        gp.ui.showMessage(part + ": " + next);
     }
 
     public void update() {

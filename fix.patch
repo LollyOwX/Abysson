@@ -1,0 +1,176 @@
+diff --git a/src/entity/Player.java b/src/entity/Player.java
+index 4d3aeba..fa2b349 100644
+--- a/src/entity/Player.java
++++ b/src/entity/Player.java
+@@ -1,9 +1,11 @@
+ package entity;
+
++import java.awt.AlphaComposite;
+ import java.awt.Graphics2D;
+ import java.awt.Rectangle;
+ import main.GamePanel;
+ import main.KeyHandler;
++import main.UtilityTool;
+ import combat.ElementSystem;
+ import java.awt.image.BufferedImage;
+ import java.util.EnumMap;
+@@ -202,33 +204,71 @@ public class Player extends Entity {
+     public void getPlayerImage() {
+         int spriteSize = 57 * gp.tileSize / GamePanel.DESIGN_TILE_SIZE;
+         if(playerClass != null) {
+-            up1 = setup("/player/" + playerClass + "_up_1", spriteSize, spriteSize);
+-            up2 = setup("/player/" + playerClass + "_up_2", spriteSize, spriteSize);
+-            down1 = setup("/player/" + playerClass + "_down_1", spriteSize, spriteSize);
+-            down2 = setup("/player/" + playerClass + "_down_2", spriteSize, spriteSize);
+-            left1 = setup("/player/" + playerClass + "_left_1", spriteSize, spriteSize);
+-            left2 = setup("/player/" + playerClass + "_left_2", spriteSize, spriteSize);
+-            right1 = setup("/player/" + playerClass + "_right_1", spriteSize, spriteSize);
+-            right2 = setup("/player/" + playerClass + "_right_2", spriteSize, spriteSize);
+-            downIdle1 = setup("/player/" + playerClass + "_downidle_1", spriteSize, spriteSize);
+-            downIdle2 = setup("/player/" + playerClass + "_downidle_2", spriteSize, spriteSize);
+-            upIdle1 = setup("/player/" + playerClass + "_upidle_1", spriteSize, spriteSize);
+-            upIdle2 = setup("/player/" + playerClass + "_upidle_2", spriteSize, spriteSize);
+-            leftIdle1 = setup("/player/" + playerClass + "_leftidle_1", spriteSize, spriteSize);
+-            leftIdle2 = setup("/player/" + playerClass + "_leftidle_2", spriteSize, spriteSize);
+-            rightIdle1 = setup("/player/" + playerClass + "_rightidle_1", spriteSize, spriteSize);
+-            rightIdle2 = setup("/player/" + playerClass + "_rightidle_2", spriteSize, spriteSize);
+-            rightUp1 = setup("/player/" + playerClass + "_rightup_1", spriteSize, spriteSize);
+-            rightUp2 = setup("/player/" + playerClass + "_rightup_2", spriteSize, spriteSize);
+-            rightDown1 = setup("/player/" + playerClass + "_rightdown_1", spriteSize, spriteSize);
+-            rightDown2 = setup("/player/" + playerClass + "_rightdown_2", spriteSize, spriteSize);
+-            leftUp1 = setup("/player/" + playerClass + "_leftup_1", spriteSize, spriteSize);
+-            leftUp2 = setup("/player/" + playerClass + "_leftup_2", spriteSize, spriteSize);
+-            leftDown1 = setup("/player/" + playerClass + "_leftdown_1", spriteSize, spriteSize);
+-            leftDown2 = setup("/player/" + playerClass + "_leftdown_2", spriteSize, spriteSize);
++            up1 = frame("up_1", spriteSize);
++            up2 = frame("up_2", spriteSize);
++            down1 = frame("down_1", spriteSize);
++            down2 = frame("down_2", spriteSize);
++            left1 = frame("left_1", spriteSize);
++            left2 = frame("left_2", spriteSize);
++            right1 = frame("right_1", spriteSize);
++            right2 = frame("right_2", spriteSize);
++            downIdle1 = frame("downidle_1", spriteSize);
++            downIdle2 = frame("downidle_2", spriteSize);
++            upIdle1 = frame("upidle_1", spriteSize);
++            upIdle2 = frame("upidle_2", spriteSize);
++            leftIdle1 = frame("leftidle_1", spriteSize);
++            leftIdle2 = frame("leftidle_2", spriteSize);
++            rightIdle1 = frame("rightidle_1", spriteSize);
++            rightIdle2 = frame("rightidle_2", spriteSize);
++            rightUp1 = frame("rightup_1", spriteSize);
++            rightUp2 = frame("rightup_2", spriteSize);
++            rightDown1 = frame("rightdown_1", spriteSize);
++            rightDown2 = frame("rightdown_2", spriteSize);
++            leftUp1 = frame("leftup_1", spriteSize);
++            leftUp2 = frame("leftup_2", spriteSize);
++            leftDown1 = frame("leftdown_1", spriteSize);
++            leftDown2 = frame("leftdown_2", spriteSize);
+         }
+     }
+
++    // ── Aspetto a pezzi ─────────────────────────────────────────
++    // Classe da cui ogni pezzo prende la grafica; se il pezzo manca vale playerClass.
++    public final Map<PlayerPart, String> look = new EnumMap<>(PlayerPart.class);
++    private static final String[] CLASSES = {"Warrior", "Mage", "Archer"};
++    private int selectedPart = 0;
++
++    private BufferedImage frame(String name, int size) {
++        int s = PlayerPart.SPRITE;
++        BufferedImage canvas = setup("/player/" + playerClass + "_" + name, s, s);
++        if (canvas == null) return null;
++
++        Graphics2D g = canvas.createGraphics();
++        g.setComposite(AlphaComposite.Src);
++        for (Map.Entry<PlayerPart, String> e : look.entrySet()) {
++            if (e.getValue().equals(playerClass)) continue;
++            BufferedImage source = setup("/player/" + e.getValue() + "_" + name, s, s);
++            if (source != null) e.getKey().paste(g, source, PlayerPart.view(name));
++        }
++        g.dispose();
++        return new UtilityTool().scaleImage(canvas, size, size);
++    }
++
++    // ── Prova in gioco: K sceglie il pezzo, L ne cambia la classe ──
++    public void selectNextPart() {
++        selectedPart = (selectedPart + 1) % PlayerPart.values().length;
++        gp.ui.showMessage("Part: " + PlayerPart.values()[selectedPart]);
++    }
++
++    public void cycleSelectedPart() {
++        if (playerClass == null) return;
++        PlayerPart part = PlayerPart.values()[selectedPart];
++        int current = java.util.Arrays.asList(CLASSES).indexOf(look.getOrDefault(part, playerClass));
++        String next = CLASSES[(current + 1) % CLASSES.length];
++        look.put(part, next);
++        getPlayerImage();
++        gp.ui.showMessage(part + ": " + next);
++    }
++
+     public void update() {
+         // Blocca il movimento se il neutral menu è aperto
+         if (gp.ui.neutralMenuOpen) return;
+diff --git a/src/entity/PlayerPart.java b/src/entity/PlayerPart.java
+new file mode 100644
+index 0000000..3b7edeb
+--- /dev/null
++++ b/src/entity/PlayerPart.java
+@@ -0,0 +1,45 @@
++package entity;
++
++import java.awt.Graphics2D;
++import java.awt.image.BufferedImage;
++
++// ── Pezzi d'armatura visibili: zone {x, y, larghezza, altezza} nello sprite 19x19 ──
++// Ordine delle viste: giù, su, sinistra, destra. Con una sola vista, vale per tutte.
++public enum PlayerPart {
++    HELMET   (r(3, 3, 14, 9)),
++    GORGET   (r(8, 12, 5, 2)),
++    PAULDRON (r(4, 12, 4, 2,  13, 12, 3, 2)),
++    REREBRACE(r()),
++    COUTER   (r()),
++    VANBRACE (r()),
++    GAUNTLET (r(4, 14, 3, 3,  13, 14, 3, 3)),
++    CUIRASSE (r(7, 14, 6, 3)),
++    CUISSE   (r(5, 17, 10, 1)),
++    POLEYN   (r()),
++    GREAVE   (r()),
++    SABATON  (r(5, 18, 10, 1));
++
++    public static final int SPRITE = 19;
++    private final int[][] views;
++
++    PlayerPart(int[]... views) { this.views = views; }
++
++    private static int[] r(int... xywh) { return xywh; }
++
++    // ── Vista a partire dal nome del frame (es. "leftup_1") ──
++    public static int view(String frame) {
++        if (frame.contains("down")) return 0;
++        if (frame.startsWith("left")) return 2;
++        if (frame.startsWith("right")) return 3;
++        return 1;
++    }
++
++    // ── Copia le zone di questo pezzo dallo sprite sorgente ──
++    public void paste(Graphics2D g, BufferedImage source, int view) {
++        int[] zones = views[view % views.length];
++        for (int i = 0; i < zones.length; i += 4) {
++            int x = zones[i], y = zones[i + 1], x2 = x + zones[i + 2], y2 = y + zones[i + 3];
++            g.drawImage(source, x, y, x2, y2, x, y, x2, y2, null);
++        }
++    }
++}
+diff --git a/src/main/KeyHandler.java b/src/main/KeyHandler.java
+index 6108344..af884d4 100644
+--- a/src/main/KeyHandler.java
++++ b/src/main/KeyHandler.java
+@@ -48,6 +48,8 @@ public class KeyHandler implements KeyListener {
+             if (code == KeyEvent.VK_A) leftPressed   = true;
+             if (code == KeyEvent.VK_D) rightPressed  = true;
+             if (code == KeyEvent.VK_P) gp.gameState = gp.pauseState;
++            if (code == KeyEvent.VK_K) gp.player.selectNextPart();
++            if (code == KeyEvent.VK_L) gp.player.cycleSelectedPart();
+             if (code == KeyEvent.VK_ENTER) enterPressed = true;
+             if (code == KeyEvent.VK_SPACE) spacePressed = true; // salto (collinetta) / aggancio (rampino) — vedi Player.tryJump()/tryHook()
+             if (code == KeyEvent.VK_ESCAPE) {
